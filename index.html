@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>饮食训练监测器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17212b;
+      --muted: #60717d;
+      --line: #d8e1e4;
+      --paper: #f5f7f6;
+      --panel: #ffffff;
+      --teal: #1b8f83;
+      --teal-soft: #dff2ee;
+      --coral: #d85d45;
+      --coral-soft: #f8e4df;
+      --gold: #c18b22;
+      --gold-soft: #f6ecd2;
+      --blue: #356c9c;
+      --blue-soft: #e1edf6;
+      --shadow: 0 14px 40px rgba(25, 36, 44, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, #edf3f1 0, var(--paper) 280px),
+        var(--paper);
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    a {
+      color: var(--blue);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 20px;
+      padding: 18px clamp(16px, 4vw, 44px);
+      border-bottom: 1px solid rgba(23, 33, 43, 0.08);
+      background: rgba(245, 247, 246, 0.92);
+      backdrop-filter: blur(14px);
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(26px, 4vw, 42px);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      font-size: clamp(19px, 2vw, 24px);
+      line-height: 1.2;
+    }
+
+    h3 {
+      font-size: 16px;
+      line-height: 1.28;
+    }
+
+    .kicker {
+      margin-bottom: 6px;
+      color: var(--teal);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    .status-card {
+      min-width: 250px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .status-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .status-value {
+      display: block;
+      margin-top: 4px;
+      font-size: 19px;
+      font-weight: 850;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+      gap: 18px;
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: 22px clamp(14px, 3vw, 36px) 40px;
+    }
+
+    .stack {
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 20px 0;
+    }
+
+    .panel-note {
+      max-width: 640px;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .panel-body {
+      padding: 18px 20px 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field.wide {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      color: #394a54;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid #c8d5d9;
+      border-radius: 6px;
+      padding: 9px 10px;
+      color: var(--ink);
+      background: #fbfdfd;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(27, 143, 131, 0.16);
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      min-height: 42px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-weight: 850;
+      line-height: 1;
+    }
+
+    .btn.primary {
+      color: #fff;
+      background: var(--teal);
+    }
+
+    .btn.secondary {
+      color: var(--ink);
+      border: 1px solid var(--line);
+      background: #f8fbfb;
+    }
+
+    .btn.danger {
+      color: var(--coral);
+      border: 1px solid #efc9c1;
+      background: var(--coral-soft);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f6f9f9;
+    }
+
+    .segmented button {
+      min-height: 36px;
+      border-radius: 5px;
+      color: var(--muted);
+      background: transparent;
+      font-weight: 800;
+    }
+
+    .segmented button[aria-pressed="true"] {
+      color: #fff;
+      background: var(--teal);
+    }
+
+    .macro-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      min-height: 128px;
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdfd;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 10px;
+      font-size: clamp(24px, 3vw, 34px);
+      line-height: 1;
+    }
+
+    .metric small {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .metric.carbs { border-top: 5px solid var(--gold); }
+    .metric.protein { border-top: 5px solid var(--teal); }
+    .metric.fat { border-top: 5px solid var(--coral); }
+    .metric.calories { border-top: 5px solid var(--blue); }
+
+    .bars {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr) 76px;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .bar-track {
+      height: 12px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: #e8eef0;
+    }
+
+    .bar-fill {
+      width: var(--w, 0%);
+      height: 100%;
+      border-radius: inherit;
+      background: var(--c, var(--teal));
+      transition: width 180ms ease;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .info-list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .info-list li {
+      padding: 12px 13px;
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--teal);
+      border-radius: 8px;
+      background: #fbfdfd;
+      line-height: 1.55;
+    }
+
+    .info-list b {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .guide-card {
+      min-height: 150px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdfd;
+    }
+
+    .guide-card p {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .pill {
+      display: inline-flex;
+      min-height: 26px;
+      align-items: center;
+      border-radius: 99px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 850;
+      line-height: 1;
+      color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    .pill.warn {
+      color: var(--coral);
+      background: var(--coral-soft);
+    }
+
+    .pill.gold {
+      color: #80590c;
+      background: var(--gold-soft);
+    }
+
+    .checkin-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .advice-box {
+      margin-top: 16px;
+      padding: 16px;
+      border: 1px solid #b8d9d2;
+      border-radius: 8px;
+      background: var(--teal-soft);
+      line-height: 1.6;
+    }
+
+    .advice-box b {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .chart-wrap {
+      height: 250px;
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdfd;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .history {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .history-row {
+      display: grid;
+      grid-template-columns: 110px repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .history-row b {
+      color: var(--ink);
+    }
+
+    .empty {
+      display: grid;
+      min-height: 170px;
+      place-items: center;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 1100px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .macro-grid,
+      .guide-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .topbar {
+        position: static;
+        grid-template-columns: 1fr;
+      }
+
+      .status-card {
+        min-width: 0;
+      }
+
+      .form-grid,
+      .split-grid,
+      .checkin-grid,
+      .macro-grid,
+      .guide-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .bar-row {
+        grid-template-columns: 56px minmax(0, 1fr) 62px;
+      }
+
+      .history-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="kicker">Diet + Training Monitor</p>
+      <h1>饮食训练监测器</h1>
+    </div>
+    <div class="status-card" aria-live="polite">
+      <span class="status-label">今日目标</span>
+      <span class="status-value" id="statusValue">输入体重后生成</span>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <div class="stack">
+      <section class="panel" aria-labelledby="setupTitle">
+        <div class="panel-head">
+          <div>
+            <h2 id="setupTitle">身体与训练</h2>
+            <p class="panel-note">默认按每公斤体重宏量营养表计算。目标下降速度建议放在每周 0.5-1.0%，并用连续两周趋势决定是否调整。</p>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="form-grid">
+            <div class="field">
+              <label for="bodyWeight">当前体重 kg</label>
+              <input id="bodyWeight" type="number" min="35" max="220" step="0.1" value="72">
+            </div>
+            <div class="field">
+              <label for="mealsPerDay">每天餐次</label>
+              <input id="mealsPerDay" type="number" min="2" max="6" step="1" value="4">
+            </div>
+            <div class="field wide">
+              <label for="trainingPreset">每周训练量</label>
+              <select id="trainingPreset">
+                <option value="light">1-2 次 / 周，约 2-3 小时</option>
+                <option value="moderate" selected>3-4 次 / 周，约 4-6 小时</option>
+                <option value="high">5-6 次 / 周，约 7-10 小时</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sessionsDone">计划训练次数</label>
+              <input id="sessionsDone" type="number" min="0" max="14" step="1" value="4">
+            </div>
+            <div class="field">
+              <label for="hoursPlanned">计划训练小时</label>
+              <input id="hoursPlanned" type="number" min="0" max="30" step="0.5" value="5">
+            </div>
+            <div class="field wide">
+              <label>碳水取值</label>
+              <div class="segmented" id="carbBias" role="group" aria-label="碳水取值">
+                <button type="button" data-bias="0" aria-pressed="false">低</button>
+                <button type="button" data-bias="0.5" aria-pressed="true">中</button>
+                <button type="button" data-bias="1" aria-pressed="false">高</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="targetPace">目标下降 % / 周</label>
+              <input id="targetPace" type="number" min="0.3" max="1.2" step="0.1" value="0.6">
+            </div>
+            <div class="field">
+              <label for="trainingDayCarbs">训练日碳水倾斜</label>
+              <select id="trainingDayCarbs">
+                <option value="none">不区分训练日</option>
+                <option value="periodized" selected>训练日多，休息日少</option>
+              </select>
+            </div>
+          </div>
+          <div class="button-row">
+            <button class="btn primary" id="calculateBtn" type="button">更新计划</button>
+            <button class="btn secondary" id="exampleBtn" type="button">填入示例</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="tableTitle">
+        <div class="panel-head">
+          <div>
+            <h2 id="tableTitle">宏量营养表</h2>
+            <p class="panel-note">单位均为 g / kg / day。高训练量碳水末端暂按 5.5 录入，后续可以继续校正。</p>
+          </div>
+        </div>
+        <div class="panel-body">
+          <ul class="info-list" id="macroTable"></ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="resultTitle">
+        <div class="panel-head">
+          <div>
+            <h2 id="resultTitle">今日摄入目标</h2>
+            <p class="panel-note">这里给的是每日平均值。训练日/休息日倾斜只移动碳水，不改变周平均热量。</p>
+          </div>
+          <span class="pill" id="presetPill">默认方案</span>
+        </div>
+        <div class="panel-body">
+          <div class="macro-grid">
+            <div class="metric calories">
+              <span>热量</span>
+              <strong id="caloriesOut">--</strong>
+              <small id="calorieRange">等待计算</small>
+            </div>
+            <div class="metric carbs">
+              <span>碳水</span>
+              <strong id="carbsOut">--</strong>
+              <small id="carbRange">等待计算</small>
+            </div>
+            <div class="metric protein">
+              <span>蛋白质</span>
+              <strong id="proteinOut">--</strong>
+              <small id="proteinRange">等待计算</small>
+            </div>
+            <div class="metric fat">
+              <span>脂肪</span>
+              <strong id="fatOut">--</strong>
+              <small id="fatRange">等待计算</small>
+            </div>
+          </div>
+          <div class="bars" aria-label="热量来源比例">
+            <div class="bar-row">
+              <span>碳水</span>
+              <div class="bar-track"><div class="bar-fill" id="carbBar" style="--c: var(--gold)"></div></div>
+              <span id="carbPct">--</span>
+            </div>
+            <div class="bar-row">
+              <span>蛋白</span>
+              <div class="bar-track"><div class="bar-fill" id="proteinBar" style="--c: var(--teal)"></div></div>
+              <span id="proteinPct">--</span>
+            </div>
+            <div class="bar-row">
+              <span>脂肪</span>
+              <div class="bar-track"><div class="bar-fill" id="fatBar" style="--c: var(--coral)"></div></div>
+              <span id="fatPct">--</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="mealTitle">
+        <div class="panel-head">
+          <div>
+            <h2 id="mealTitle">餐次分配</h2>
+            <p class="panel-note">蛋白质按 3-4 小时间隔分配，碳水按训练窗口集中。实际食物重量仍要按食材营养标签换算。</p>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="split-grid">
+            <ul class="info-list" id="mealPlan"></ul>
+            <ul class="info-list" id="daySplit"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="checkinTitle">
+        <div class="panel-head">
+          <div>
+            <h2 id="checkinTitle">每周复盘</h2>
+            <p class="panel-note">用周平均体重减少水分波动干扰；除非下降过快或恢复明显变差，否则连续两周偏离目标后再调整。</p>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="checkin-grid">
+            <div class="field">
+              <label for="previousWeight">上周均重 kg</label>
+              <input id="previousWeight" type="number" min="35" max="220" step="0.1" value="73">
+            </div>
+            <div class="field">
+              <label for="currentWeight">本周均重 kg</label>
+              <input id="currentWeight" type="number" min="35" max="220" step="0.1" value="72">
+            </div>
+            <div class="field">
+              <label for="waist">腰围 cm</label>
+              <input id="waist" type="number" min="40" max="180" step="0.1" value="82">
+            </div>
+            <div class="field">
+              <label for="energy">精力 1-5</label>
+              <input id="energy" type="number" min="1" max="5" step="1" value="4">
+            </div>
+            <div class="field">
+              <label for="performance">训练表现 1-5</label>
+              <input id="performance" type="number" min="1" max="5" step="1" value="4">
+            </div>
+          </div>
+          <div class="button-row">
+            <button class="btn primary" id="saveCheckin" type="button">保存复盘</button>
+            <button class="btn secondary" id="analyzeOnly" type="button">只分析</button>
+            <button class="btn danger" id="clearHistory" type="button">清空记录</button>
+          </div>
+          <div class="advice-box" id="adviceBox" aria-live="polite">
+            <b>复盘建议</b>
+            保存或分析本周数据后显示。
+          </div>
+          <div class="chart-wrap">
+            <canvas id="trendChart" width="900" height="260" aria-label="体重趋势图"></canvas>
+          </div>
+          <div class="history" id="historyList"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="foodTitle">
+        <div class="panel-head">
+          <div>
+            <h2 id="foodTitle">食材与补剂策略</h2>
+            <p class="panel-note">把用油、主食、蔬菜、补剂和恢复风险整合成执行清单。优先看耐受、总量和稳定执行。</p>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="guide-grid" id="foodGuides"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const presets = {
+      light: {
+        label: "1-2 次 / 周，约 2-3 小时",
+        carbs: [2.5, 3],
+        protein: [1.2, 1.5],
+        fat: [0.4, 0.6]
+      },
+      moderate: {
+        label: "3-4 次 / 周，约 4-6 小时",
+        carbs: [3, 4],
+        protein: [1.4, 1.6],
+        fat: [0.5, 0.6]
+      },
+      high: {
+        label: "5-6 次 / 周，约 7-10 小时",
+        carbs: [5, 5.5],
+        protein: [1.6, 2],
+        fat: [0.5, 0.7]
+      }
+    };
+
+    const foodGuides = [
+      {
+        title: "主食",
+        tag: "执行",
+        text: "减脂期优先选择米饭、土豆、燕麦、杂粮等稳定来源；面食可以少量保留，但如果皮肤或胃肠反应变差，先记录并替换。"
+      },
+      {
+        title: "用油与火候",
+        tag: "关键",
+        text: "避免冒烟、爆炒、油炸和反复加热。高温会加速油脂氧化、聚合和反式化等分子变化；日常用低到中火，橄榄油等不饱和脂肪优先，动物油、椰子油、棕榈油限量。"
+      },
+      {
+        title: "蔬菜",
+        tag: "执行",
+        text: "多种颜色搭配。尽量避免长时间高温炒，焯水后搭配汁水更容易稳定摄入。"
+      },
+      {
+        title: "抗炎与肠胃",
+        tag: "可选",
+        text: "黑巧克力、纳豆、发酵酸奶可以作为备选；重点观察耐受、胃肠反应和总热量。"
+      },
+      {
+        title: "钙镁",
+        tag: "补缺口",
+        text: "优先从奶制品、豆制品、绿叶菜、坚果等食物补足。补剂可用钙 300-600 mg / 天、镁 200-300 mg / 天作为缺口补充。"
+      },
+      {
+        title: "肌酸",
+        tag: "每日",
+        text: "按每日 3-5 g 维护剂量执行，训练日和休息日都可以吃；饭后更容易记住，也可能更舒服。"
+      },
+      {
+        title: "鱼油",
+        tag: "质检",
+        text: "不要只看品牌名。看 Supplement Facts 里的 EPA+DHA 实际含量，优先选择有 NSF、USP、ConsumerLab、Informed Choice 等第三方检测标识的产品。"
+      },
+      {
+        title: "补剂通用检查",
+        tag: "质检",
+        text: "看清每份剂量、有效成分、添加糖和兴奋剂成分；同时使用多种补剂时，避免钙镁锌等矿物质重复超量。"
+      },
+      {
+        title: "低能量风险",
+        tag: "预警",
+        text: "如果体重下降过快、训练表现下降、睡眠变差、持续疲劳或女性月经异常，优先减小热量缺口并补回训练窗口碳水。"
+      }
+    ];
+
+    function loadHistory() {
+      try {
+        const saved = localStorage.getItem("dietTrainingHistory");
+        return saved ? JSON.parse(saved) : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveHistory(history) {
+      try {
+        localStorage.setItem("dietTrainingHistory", JSON.stringify(history));
+      } catch (error) {
+        $("#adviceBox").innerHTML = `<b>记录未写入浏览器</b>当前浏览器限制了本地存储，本次分析仍可使用，但刷新后不会保留历史。`;
+      }
+    }
+
+    function clearSavedHistory() {
+      try {
+        localStorage.removeItem("dietTrainingHistory");
+      } catch (error) {
+        return false;
+      }
+      return true;
+    }
+
+    const state = {
+      carbBias: 0.5,
+      plan: null,
+      history: loadHistory()
+    };
+
+    const $ = (selector) => document.querySelector(selector);
+
+    function round(value, digits = 0) {
+      const factor = 10 ** digits;
+      return Math.round(value * factor) / factor;
+    }
+
+    function formatRange(range, weight) {
+      return `${round(range[0] * weight)}-${round(range[1] * weight)} g`;
+    }
+
+    function pick(range, bias) {
+      return range[0] + (range[1] - range[0]) * bias;
+    }
+
+    function setBar(id, percent) {
+      const bar = $(id);
+      bar.style.setProperty("--w", `${Math.max(0, Math.min(100, percent))}%`);
+    }
+
+    function renderMacroTable() {
+      const rows = Object.values(presets).map((preset) => `
+        <li>
+          <b>${preset.label}</b>
+          碳水 ${preset.carbs[0]}-${preset.carbs[1]}，蛋白质 ${preset.protein[0]}-${preset.protein[1]}，脂肪 ${preset.fat[0]}-${preset.fat[1]}
+        </li>
+      `);
+      $("#macroTable").innerHTML = rows.join("");
+    }
+
+    function renderFoodGuides() {
+      $("#foodGuides").innerHTML = foodGuides.map((item) => `
+        <article class="guide-card">
+          <span class="pill ${["关键", "预警"].includes(item.tag) ? "warn" : item.tag === "质检" ? "gold" : ""}">${item.tag}</span>
+          <h3>${item.title}</h3>
+          <p>${item.text}</p>
+        </article>
+      `).join("");
+    }
+
+    function calculatePlan() {
+      const weight = Number($("#bodyWeight").value);
+      const meals = Number($("#mealsPerDay").value);
+      const presetKey = $("#trainingPreset").value;
+      const preset = presets[presetKey];
+
+      if (!weight || weight < 35 || weight > 220) {
+        $("#statusValue").textContent = "请检查体重";
+        return null;
+      }
+
+      const carbsPerKg = pick(preset.carbs, state.carbBias);
+      const proteinPerKg = pick(preset.protein, 0.5);
+      const fatPerKg = pick(preset.fat, 0.5);
+      const carbs = carbsPerKg * weight;
+      const protein = proteinPerKg * weight;
+      const fat = fatPerKg * weight;
+      const calories = carbs * 4 + protein * 4 + fat * 9;
+      const calorieRange = [
+        preset.carbs[0] * weight * 4 + preset.protein[0] * weight * 4 + preset.fat[0] * weight * 9,
+        preset.carbs[1] * weight * 4 + preset.protein[1] * weight * 4 + preset.fat[1] * weight * 9
+      ];
+
+      state.plan = {
+        weight,
+        meals,
+        preset,
+        carbs,
+        protein,
+        fat,
+        calories,
+        calorieRange,
+        carbsPerKg,
+        proteinPerKg,
+        fatPerKg
+      };
+
+      renderPlan();
+      return state.plan;
+    }
+
+    function renderPlan() {
+      const plan = state.plan;
+      if (!plan) return;
+
+      const carbKcal = plan.carbs * 4;
+      const proteinKcal = plan.protein * 4;
+      const fatKcal = plan.fat * 9;
+
+      $("#statusValue").textContent = `${round(plan.calories)} kcal / ${round(plan.protein)} g 蛋白`;
+      $("#presetPill").textContent = plan.preset.label;
+      $("#caloriesOut").textContent = `${round(plan.calories)}`;
+      $("#calorieRange").textContent = `区间 ${round(plan.calorieRange[0])}-${round(plan.calorieRange[1])} kcal`;
+      $("#carbsOut").textContent = `${round(plan.carbs)} g`;
+      $("#proteinOut").textContent = `${round(plan.protein)} g`;
+      $("#fatOut").textContent = `${round(plan.fat)} g`;
+      $("#carbRange").textContent = `${plan.carbsPerKg.toFixed(1)} g/kg，区间 ${formatRange(plan.preset.carbs, plan.weight)}`;
+      $("#proteinRange").textContent = `${plan.proteinPerKg.toFixed(1)} g/kg，区间 ${formatRange(plan.preset.protein, plan.weight)}`;
+      $("#fatRange").textContent = `${plan.fatPerKg.toFixed(1)} g/kg，区间 ${formatRange(plan.preset.fat, plan.weight)}`;
+
+      const carbPct = carbKcal / plan.calories * 100;
+      const proteinPct = proteinKcal / plan.calories * 100;
+      const fatPct = fatKcal / plan.calories * 100;
+
+      setBar("#carbBar", carbPct);
+      setBar("#proteinBar", proteinPct);
+      setBar("#fatBar", fatPct);
+      $("#carbPct").textContent = `${round(carbPct)}%`;
+      $("#proteinPct").textContent = `${round(proteinPct)}%`;
+      $("#fatPct").textContent = `${round(fatPct)}%`;
+
+      renderMealPlan();
+    }
+
+    function renderMealPlan() {
+      const plan = state.plan;
+      const meals = Math.max(2, Math.min(6, plan.meals || 4));
+      const proteinPerMeal = plan.protein / meals;
+      const carbsAround = plan.carbs * 0.4;
+      const postProtein = Math.min(40, Math.max(20, plan.protein * 0.22));
+      const spacing = meals >= 4 ? "每 3-4 小时一份" : "每餐拉高一些，尽量别集中到一餐";
+
+      $("#mealPlan").innerHTML = `
+        <li><b>蛋白质</b>${spacing}，每餐约 ${round(proteinPerMeal)} g，优先保证全天总量。</li>
+        <li><b>训练前后</b>把约 ${round(carbsAround)} g 碳水放在训练前后，训练后蛋白约 ${round(postProtein)} g。</li>
+        <li><b>脂肪</b>每餐约 ${round(plan.fat / meals)} g，训练前一餐可少放油，减少胃肠负担。</li>
+      `;
+
+      if ($("#trainingDayCarbs").value === "periodized") {
+        const trainingCarbs = plan.carbs * 1.15;
+        const restCarbs = Math.max(0, plan.carbs * 0.85);
+        $("#daySplit").innerHTML = `
+          <li><b>训练日</b>碳水约 ${round(trainingCarbs)} g，优先放在训练前后。</li>
+          <li><b>休息日</b>碳水约 ${round(restCarbs)} g，蔬菜和蛋白保持不变。</li>
+          <li><b>补剂</b>肌酸每日 3-5 g；鱼油看 EPA+DHA 实际含量和第三方质检标识。</li>
+        `;
+      } else {
+        $("#daySplit").innerHTML = `
+          <li><b>每日一致</b>碳水、蛋白、脂肪每天保持相近，适合训练时间不固定的人。</li>
+          <li><b>补剂</b>肌酸每日 3-5 g；鱼油看 EPA+DHA 实际含量和第三方质检标识。</li>
+          <li><b>执行重点</b>先满足蛋白和蔬菜，再按饥饿感安排主食。</li>
+        `;
+      }
+    }
+
+    function analyzeCheckin() {
+      const plan = state.plan || calculatePlan();
+      if (!plan) return null;
+
+      const previous = Number($("#previousWeight").value);
+      const current = Number($("#currentWeight").value);
+      const energy = Number($("#energy").value);
+      const performance = Number($("#performance").value);
+      const target = Number($("#targetPace").value);
+      const sessions = Number($("#sessionsDone").value);
+      const hours = Number($("#hoursPlanned").value);
+
+      if (!previous || !current) {
+        return {
+          title: "数据不足",
+          text: "请输入上周和本周的周平均体重，再判断是否需要调整。"
+        };
+      }
+
+      const lossRate = (previous - current) / previous * 100;
+      const tooSlow = lossRate < target * 0.55;
+      const tooFast = lossRate > target + 0.35;
+      const recoveryLow = energy <= 2 || performance <= 2;
+      const missedTraining = sessions <= 1 || hours < 2;
+      const lastEntry = state.history[state.history.length - 1];
+      const repeatedSlow = lastEntry && lastEntry.trend === "slow";
+      const targetOutside = target < 0.5 || target > 1;
+      const paceNote = targetOutside ? " 目标速度建议放在每周 0.5-1.0%，当前目标偏离保护范围。" : "";
+
+      if (tooFast || recoveryLow) {
+        return {
+          trend: "fast",
+          title: `下降偏快或恢复偏低：${round(lossRate, 2)}% / 周`,
+          text: `下周先加回 100-150 kcal，优先放在训练日前后的碳水约 25-35 g；如果睡眠变差、持续疲劳或女性月经异常，暂停加大缺口并优先恢复。${paceNote}`
+        };
+      }
+
+      if (tooSlow && !missedTraining && repeatedSlow) {
+        return {
+          trend: "slow",
+          title: `下降偏慢：${round(lossRate, 2)}% / 周`,
+          text: `已经连续两周偏慢，下周可减少约 80-120 kcal，优先从脂肪 8-12 g 或非训练窗口碳水 20-30 g 中扣；如果腰围在降，可以先不动。${paceNote}`
+        };
+      }
+
+      if (tooSlow && !missedTraining) {
+        return {
+          trend: "slow",
+          title: `先观察一周：${round(lossRate, 2)}% / 周`,
+          text: `本周低于目标，但单周可能受水分和盐分影响。先保持计划，下一周仍偏慢再减少 80-120 kcal。${paceNote}`
+        };
+      }
+
+      if (tooSlow && missedTraining) {
+        return {
+          trend: "slow",
+          title: `下降偏慢：${round(lossRate, 2)}% / 周`,
+          text: `这周训练完成量偏低，先补齐训练和步数，不急着砍饮食。下周再看周均体重和腰围。${paceNote}`
+        };
+      }
+
+      return {
+        trend: "ok",
+        title: `节奏合适：${round(lossRate, 2)}% / 周`,
+        text: `保持当前宏量营养和训练安排。若饥饿感升高但表现稳定，先增加低热量蔬菜和高蛋白食物体积。${paceNote}`
+      };
+    }
+
+    function saveCheckin() {
+      const advice = analyzeCheckin();
+      if (!advice) return;
+
+      const entry = {
+        date: new Date().toLocaleDateString("zh-CN", { month: "2-digit", day: "2-digit" }),
+        previous: Number($("#previousWeight").value),
+        current: Number($("#currentWeight").value),
+        waist: Number($("#waist").value),
+        energy: Number($("#energy").value),
+        performance: Number($("#performance").value),
+        advice: advice.title,
+        trend: advice.trend
+      };
+
+      state.history = [...state.history, entry].slice(-10);
+      saveHistory(state.history);
+      renderAdvice(advice);
+      renderHistory();
+      renderChart();
+    }
+
+    function renderAdvice(advice) {
+      $("#adviceBox").innerHTML = `<b>${advice.title}</b>${advice.text}`;
+    }
+
+    function renderHistory() {
+      const list = $("#historyList");
+      if (!state.history.length) {
+        list.innerHTML = `<div class="empty">还没有保存记录。保存一次复盘后，这里会显示最近 10 周。</div>`;
+        return;
+      }
+
+      list.innerHTML = state.history.map((entry) => `
+        <div class="history-row">
+          <b>${entry.date}</b>
+          <span>均重 ${entry.current} kg</span>
+          <span>腰围 ${entry.waist || "--"} cm</span>
+          <span>精力 ${entry.energy}/5</span>
+          <span>表现 ${entry.performance}/5</span>
+        </div>
+      `).join("");
+    }
+
+    function renderChart() {
+      const canvas = $("#trendChart");
+      const ctx = canvas.getContext("2d");
+      const width = canvas.width;
+      const height = canvas.height;
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#fbfdfd";
+      ctx.fillRect(0, 0, width, height);
+
+      const points = state.history.map((entry) => entry.current).filter(Boolean);
+      if (points.length < 2) {
+        ctx.fillStyle = "#60717d";
+        ctx.font = "18px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText("保存至少两周均重后生成趋势线", width / 2, height / 2);
+        return;
+      }
+
+      const min = Math.min(...points) - 0.5;
+      const max = Math.max(...points) + 0.5;
+      const pad = 34;
+      const usableW = width - pad * 2;
+      const usableH = height - pad * 2;
+
+      ctx.strokeStyle = "#d8e1e4";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 4; i += 1) {
+        const y = pad + usableH / 3 * i;
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(width - pad, y);
+        ctx.stroke();
+      }
+
+      const coords = points.map((point, index) => {
+        const x = pad + (usableW / (points.length - 1)) * index;
+        const y = pad + (1 - (point - min) / (max - min)) * usableH;
+        return { x, y, point };
+      });
+
+      ctx.strokeStyle = "#1b8f83";
+      ctx.lineWidth = 4;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      coords.forEach((coord, index) => {
+        if (index === 0) ctx.moveTo(coord.x, coord.y);
+        else ctx.lineTo(coord.x, coord.y);
+      });
+      ctx.stroke();
+
+      coords.forEach((coord) => {
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#1b8f83";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(coord.x, coord.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = "#60717d";
+      ctx.font = "14px system-ui";
+      ctx.textAlign = "left";
+      ctx.fillText(`${round(max, 1)} kg`, 12, pad + 5);
+      ctx.fillText(`${round(min, 1)} kg`, 12, height - pad + 5);
+    }
+
+    function bindEvents() {
+      $("#calculateBtn").addEventListener("click", calculatePlan);
+      $("#exampleBtn").addEventListener("click", () => {
+        $("#bodyWeight").value = 78;
+        $("#trainingPreset").value = "moderate";
+        $("#sessionsDone").value = 4;
+        $("#hoursPlanned").value = 5;
+        $("#previousWeight").value = 78.6;
+        $("#currentWeight").value = 78.1;
+        $("#waist").value = 86.5;
+        $("#energy").value = 4;
+        $("#performance").value = 4;
+        calculatePlan();
+      });
+
+      $("#saveCheckin").addEventListener("click", saveCheckin);
+      $("#analyzeOnly").addEventListener("click", () => {
+        const advice = analyzeCheckin();
+        if (advice) renderAdvice(advice);
+      });
+      $("#clearHistory").addEventListener("click", () => {
+        state.history = [];
+        clearSavedHistory();
+        renderHistory();
+        renderChart();
+      });
+
+      document.querySelectorAll("#carbBias button").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.carbBias = Number(button.dataset.bias);
+          document.querySelectorAll("#carbBias button").forEach((item) => {
+            item.setAttribute("aria-pressed", String(item === button));
+          });
+          calculatePlan();
+        });
+      });
+
+      ["bodyWeight", "mealsPerDay", "trainingPreset", "trainingDayCarbs"].forEach((id) => {
+        $(`#${id}`).addEventListener("change", calculatePlan);
+      });
+    }
+
+    renderMacroTable();
+    renderFoodGuides();
+    bindEvents();
+    calculatePlan();
+    renderHistory();
+    renderChart();
+  </script>
+</body>
+</html>
